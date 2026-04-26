@@ -259,14 +259,104 @@ def get_filtered_items(filter_attributes: Item = None,
     """
     Returns a list of Item objects matching the filters.
     """
-    raise NotImplementedError("you must implement this function")
+    query = """
+        SELECT i_item_id, i_product_name, i_brand, i_category,
+                i_manufact, i_current_price, YEAR(i_rec_start_date),
+                i_num_owned
+        FROM item
+        WHERE 1=1
+    
+    """
+    params = []
+
+    if filter_attributes:
+        if filter_attributes.item_id:
+            query += " AND i_item_id {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.item_id)
+        
+        if filter_attributes.product_name:
+            query += " AND i_product_name {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.product_name)
+
+        if filter_attributes.brand:
+            query += " AND i_brand {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.brand)
+
+        if filter_attributes.category:
+            query += " AND i_category {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.category)
+
+    if min_price != -1:
+        query += " AND i_current_price >= ?"
+        params.append(min_price)
+    
+    if max_price != -1:
+        query += " AND i_current_price <= ?"
+        params.append(max_price)
+
+    if min_start_year != -1:
+        query += " AND YEAR(i_rec_start_date) >= ?"
+        params.append(min_start_year)
+
+    if max_start_year != -1:
+        query += " AND YEAR(i_rec_start_date) <= ?"
+        params.append(max_start_year)
+
+    cur.execute(query, tuple(params))
+    rows = cur.fetchall()
+
+    results = []
+    for row in rows:
+        results.append(Item(
+            row[0].strip(),
+            row[1].strip(),
+            row[2].strip(),
+            row[3].strip(),
+            row[4].strip(),
+            float(row[5]),
+            int(row[6]),
+            int(row[7])
+        ))
+
+    return results
 
 
 def get_filtered_customers(filter_attributes: Customer = None, use_patterns: bool = False) -> list[Customer]:
     """
     Returns a list of Customer objects matching the filters.
     """
-    raise NotImplementedError("you must implement this function")
+    query = """
+        SELECT c.c_customer_id,
+               CONCAT(c.c_first_name, ' ', c.c_last_name),
+               CONCAT(a.ca_street_number, ' ', a.ca_street_name, ', ',
+                      a.ca_city, ', ', a.ca_state, ' ', a.ca_zip),
+               c.c_email_address
+        FROM customer c
+        JOIN customer_address a ON c.c_current_addr_sk = a.ca_address_sk
+        WHERE 1=1
+    """
+    params = []
+
+    if filter_attributes:
+        if filter_attributes.customer_id:
+            query += " AND c.c_customer_id {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.customer_id)
+        
+        if filter_attributes.name:
+            query += " AND CONCAT(c.c_first_name, ' ', c.c_last_name) {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.name)
+
+        if filter_attributes.email:
+            query += " AND c.c_email_address {} ?".format("LIKE" if use_patterns else "=")
+            params.append(filter_attributes.email)
+
+    cur.execute(query, tuple(params))
+    rows = cur.fetchall()
+
+    return [
+        Customer(row[0].strip(), row[1].strip(), row[2].strip(), row[3].strip())
+        for row in rows
+    ]
 
 
 def get_filtered_rentals(filter_attributes: Rental = None,
@@ -277,7 +367,47 @@ def get_filtered_rentals(filter_attributes: Rental = None,
     """
     Returns a list of Rental objects matching the filters.
     """
-    raise NotImplementedError("you must implement this function")
+    query = """
+        SELECT item_id, customer_id, rental_date, due_date
+        FROM rental
+        WHERE 1=1
+    """
+    params = []
+
+    if filter_attributes:
+        if filter_attributes.item_id:
+            query += " AND item_id = ?"
+            params.append(filtered_attributes.item_id)
+
+        if filter_attributes.customer_id:
+            query += " AND customer_id = ?"
+            params.append(filtered_attributes.customer_id)
+
+    if min_rental_date:
+        query += " AND rental_date >= ?"
+        params.append(min_rental_date)
+
+    if max_rental_date:
+        query += " AND rental_date <= ?"
+        params.append(max_rental_date)
+
+    if min_due_date:
+        query += " AND due_date >= ?"
+        params.append(min_due_date)
+
+    if max_due_date:
+        query += " AND due_date <= ?"
+        params.append(max_due_date)
+
+    cur.execute(query, tuple(params))
+    rows = cur.fetchall()
+
+    return [
+        Rental(row[0].strip(), row[1].strip(), str(row[2]), str(row[3]))
+        for row in rows
+    ]
+
+    
 
 
 def get_filtered_rental_histories(filter_attributes: RentalHistory = None,
@@ -290,7 +420,53 @@ def get_filtered_rental_histories(filter_attributes: RentalHistory = None,
     """
     Returns a list of RentalHistory objects matching the filters.
     """
-    raise NotImplementedError("you must implement this function")
+    query = """
+        SELECT item_id, customer_id, rental_date, due_date, return_date
+        FROM rental_history
+        WHERE 1=1
+    """
+    params = []
+
+    if filter_attributes:
+        if filter_attributes.item_id:
+            query += " AND item_id = ?"
+            params.append(filtered_attributes.item_id)
+
+        if filter_attributes.customer_id:
+            query += " AND customer_id = ?"
+            params.append(filtered_attributes.customer_id)
+
+    if min_rental_date:
+        query += " AND rental_date >= ?"
+        params.append(min_rental_date)
+
+    if max_rental_date:
+        query += " AND rental_date <= ?"
+        params.append(max_rental_date)
+
+    if min_due_date:
+        query += " AND due_date >= ?"
+        params.append(min_due_date)
+
+    if max_due_date:
+        query += " AND due_date <= ?"
+        params.append(max_due_date)
+
+    if min_return_date:
+        query += " AND return_date >= ?"
+        params.append(min_return_date)
+
+    if max_return_date:
+        query += " AND return_date <= ?"
+        params.append(max_return_date)
+
+    cur.execute(query, tuple(params))
+    rows = cur.fetchall()
+
+    return [
+        RentalHistory(row[0].strip(), row[1].strip(), str(row[2]), str(row[3]))
+        for row in rows
+    ]
 
 
 def get_filtered_waitlist(filter_attributes: Waitlist = None,
@@ -299,7 +475,37 @@ def get_filtered_waitlist(filter_attributes: Waitlist = None,
     """
     Returns a list of Waitlist objects matching the filters.
     """
-    raise NotImplementedError("you must implement this function")
+    query = """
+        SELECT item_id, customer_id, place_in_line
+        FROM waitlist
+        WHERE 1=1
+    """
+    params = []
+
+    if filter_attributes:
+        if filter_attributes.item_id:
+            query += " AND item_id = ?"
+            params.append(filtered_attributes.item_id)
+
+        if filter_attributes.customer_id:
+            query += " AND customer_id = ?"
+            params.append(filtered_attributes.customer_id)
+
+    if min_place_in_line != -1:
+        query += " AND place_in_line >= ?"
+        params.append(min_place_in_line)
+
+    if max_place_in_line != -1:
+        query += " AND place_in_line <= ?"
+        params.append(max_place_in_line)
+
+    cur.execute(query, tuple(params))
+    rows = cur.fetchall()
+
+    return [
+        Waitlist(row[0].strip(), row[1].strip(), int(row[2]))
+        for row in rows
+    ]
 
 
 def number_in_stock(item_id: str = None) -> int:
