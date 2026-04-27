@@ -377,11 +377,11 @@ def get_filtered_rentals(filter_attributes: Rental = None,
     if filter_attributes:
         if filter_attributes.item_id:
             query += " AND item_id = ?"
-            params.append(filtered_attributes.item_id)
+            params.append(filter_attributes.item_id)
 
         if filter_attributes.customer_id:
             query += " AND customer_id = ?"
-            params.append(filtered_attributes.customer_id)
+            params.append(filter_attributes.customer_id)
 
     if min_rental_date:
         query += " AND rental_date >= ?"
@@ -430,11 +430,11 @@ def get_filtered_rental_histories(filter_attributes: RentalHistory = None,
     if filter_attributes:
         if filter_attributes.item_id:
             query += " AND item_id = ?"
-            params.append(filtered_attributes.item_id)
+            params.append(filter_attributes.item_id)
 
         if filter_attributes.customer_id:
             query += " AND customer_id = ?"
-            params.append(filtered_attributes.customer_id)
+            params.append(filter_attributes.customer_id)
 
     if min_rental_date:
         query += " AND rental_date >= ?"
@@ -464,7 +464,7 @@ def get_filtered_rental_histories(filter_attributes: RentalHistory = None,
     rows = cur.fetchall()
 
     return [
-        RentalHistory(row[0].strip(), row[1].strip(), str(row[2]), str(row[3]))
+        RentalHistory(row[0].strip(), row[1].strip(), str(row[2]), str(row[3]), str(row[4]))
         for row in rows
     ]
 
@@ -485,11 +485,11 @@ def get_filtered_waitlist(filter_attributes: Waitlist = None,
     if filter_attributes:
         if filter_attributes.item_id:
             query += " AND item_id = ?"
-            params.append(filtered_attributes.item_id)
+            params.append(filter_attributes.item_id)
 
         if filter_attributes.customer_id:
             query += " AND customer_id = ?"
-            params.append(filtered_attributes.customer_id)
+            params.append(filter_attributes.customer_id)
 
     if min_place_in_line != -1:
         query += " AND place_in_line >= ?"
